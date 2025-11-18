@@ -1,6 +1,6 @@
 import { Product } from "../entity/Product";
 import { AppDataSource } from "../data-source";
-import { Like } from "typeorm";
+import { ILike, Like } from "typeorm";
 
 async function addProduct(username: string, description: string, price: number, isStock: boolean){
     
@@ -24,7 +24,11 @@ async function addProduct(username: string, description: string, price: number, 
 async function getProduct(){
     const productRepository = AppDataSource.getRepository(Product);
 
-    return await productRepository.find()
+    return await productRepository.find({
+        order: {
+            product_id: "ASC"
+        }
+    })
     // console.log("All products are saved in the db", savedProduct);
 }
 
@@ -32,22 +36,49 @@ async function searchProduct(userSearch: string){
     const productRepository = AppDataSource.getRepository(Product);
     // using here the extended functionality of the custom repository.
     console.log("All products are saved in the db", searchProduct);
-    return await productRepository.find({ where: {name: Like(`%${userSearch}%`)}})
-    // return await productRepository.extend({
-    //     findByName(username: string){
-    //         return this.createQueryBuilder("product")
-    //             .where("product.username = :username", { username })
-    //             .getMany()
-    //     },
-    // })
+    console.log(`${userSearch} searching......`)
+    return await productRepository.find({ where: {name: ILike(`%${userSearch}%`)}})
     
 }
 
-async function searchByProductId(userId: number){
+async function searchByProductId(productId: number){
     const productRepository = AppDataSource.getRepository(Product);
     // using here the extended functionality of the custom repository.
     console.log("All products are saved in the db with id");
-    return await productRepository.findOneBy({product_id: userId})
+    return await productRepository.findOneBy({product_id: productId})
 }
 
-export {addProduct, getProduct, searchProduct, searchByProductId}
+async function changeProduct(productId: number, username: string, description: string, price: number, stock: boolean) {
+    try {
+        const productRepository = AppDataSource.getRepository(Product);
+        console.log("makes changes to the product", productId);
+        return await productRepository.update(productId, { name: username, description: description, price: price, isInStock: stock});
+        // console.log("updated entry")
+        // orignalProduct.name = username ? username : orignalProduct.name;
+        // orignalProduct.description = description ? description : orignalProduct.description;
+        // orignalProduct.price = price ? price : orignalProduct.price;
+        // orignalProduct.isInStock = stock ? stock : orignalProduct.isInStock;
+
+        //savinf changes to the DB
+        // const updatedProduct = await productRepository.save(orignalProduct);
+
+        //return updatedProduct; 
+    } catch (error) {
+        console.log(error)
+        console.log("update failed")
+    }
+}
+
+async function deleteProductEntry(productID: number){
+    try {
+        const productRepository = AppDataSource.getRepository(Product);
+        console.log("delete entry initialized");
+        return await productRepository.delete({
+            product_id: productID
+        })
+    } catch (error) {
+        console.log("delete product entry failed", error)
+    }
+}
+
+export {addProduct, getProduct, searchProduct, searchByProductId, changeProduct, deleteProductEntry}
